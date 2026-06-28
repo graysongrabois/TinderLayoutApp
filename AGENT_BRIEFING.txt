@@ -1,0 +1,410 @@
+================================================================================
+LAYOUT STUDIO — AGENT BRIEFING
+Complete project context for a new agent picking up this work.
+================================================================================
+
+WHAT THIS APP IS
+----------------
+Layout Studio (working name; file is HomescreenTinder.jsx) is a web app for
+designing iOS homescreen layouts. The core interaction is Tinder-style: the user
+swipes through iPhone mockup cards showing different layout "vibes" (Minimalist,
+Social First, Productivity, Night Mode, Wellness), saving or skipping each.
+
+The app is intended to eventually connect to a user's real iPhone via a wired
+connection, read their installed apps, and generate personalized layout
+recommendations using Claude AI. Right now it is a working frontend prototype
+with hardcoded layouts.
+
+The app is a React + Vite project in JSX (no TypeScript).
+Main file: /Users/graysongrabois/Downloads/homescreen_experiments/homescreen-studio/src/HomescreenTinder.jsx
+
+
+TECH STACK
+----------
+- React + Vite
+- Pure JSX (no TypeScript)
+- No external UI library — all styles are inline
+- AI integration planned: Claude API (@anthropic-ai/sdk), model claude-opus-4-8,
+  adaptive thinking (thinking: {type: "adaptive"}), streaming responses
+- No backend yet — all state is in-memory React state
+
+
+FILE STRUCTURE
+--------------
+homescreen-studio/
+  src/
+    App.jsx               — trivial entry point, just renders HomescreenTinder
+    HomescreenTinder.jsx  — the entire app (892 lines)
+  Human Cnetered AI Principles.rtf  — design guidelines doc (PAIR Guidebook refs)
+  AGENT_BRIEFING.txt      — this file
+
+
+KEY DATA STRUCTURES IN THE CODE
+---------------------------------
+APPS object (54 apps):
+  Each app: { icon: emoji, bg: hex brand color }
+  Keys: Phone, Messages, Safari, Camera, Mail, Calendar, Music, Maps, Notes,
+  Photos, Instagram, TikTok, Twitter, Spotify, Netflix, YouTube, Slack, Notion,
+  Zoom, Health, Fitness, Headspace, Clock, Settings, Podcasts, Books, Snapchat,
+  Weather, LinkedIn, Calculator, Reminders, FaceTime, Files, News, Translate,
+  Shortcuts, Wallet, TV, Contacts, AppStore, FindMy, Reddit, Discord, WhatsApp,
+  Duolingo
+
+LIBRARY_APPS array (24 apps):
+  These are apps the AI judges belong in the App Library by default — used
+  occasionally but don't deserve prime visual real estate on a home screen.
+  ['Calculator','Reminders','FaceTime','Files','News','Translate','Shortcuts',
+   'Wallet','TV','Contacts','AppStore','FindMy','Reddit','Discord','WhatsApp',
+   'Duolingo','Books','Podcasts','LinkedIn','Weather','Settings','Fitness',
+   'Clock','Headspace']
+
+  WHY these apps and not others: They are utilities-on-demand, system apps
+  accessed through other flows (Settings, FindMy), aspirational habit apps
+  rarely opened (Duolingo, Headspace), niche social used less than the main
+  platforms, or passive consumption accessed differently (TV, News). Camera and
+  Photos are NOT in this list — they are dock-native, always front-page. The App
+  Store is in this list because most of the time users open it intentionally when
+  they need it, not passively.
+
+LAYOUTS array (5 layout objects):
+  Each layout: {
+    id, name, tagline, tag, tagColor, cardBg, wallpaper,
+    dock: [4 app names],
+    screens: [
+      { type: 'home', grid: [[...5 rows x 4 cols...]] },
+      { type: 'home', grid: [...] },   // optional 2nd home screen
+      { type: 'library' }              // always last screen
+    ]
+  }
+  Grid cells can be: null (empty), 'AppName' (string), or folder object
+  Folder object: { type: 'folder', name: string, apps: [app names] }
+  Helper: f(name, apps) creates a folder object
+
+Existing layouts:
+  1. Minimalist — 4 apps on one screen, rest in library. Warm cream wallpaper.
+  2. Social First — social apps top row, entertainment below, utilities on screen 2
+  3. Productivity — work apps page 1, personal apps page 2, Google folder
+  4. Night Mode — entertainment dominant, dark wallpaper, Spotify in dock
+  5. Wellness — Health/Fitness/Headspace top row, Mind folder (Books/Podcasts/etc)
+
+COMPONENTS
+----------
+GridCell({ item, scale })        — renders null/app/folder in a grid slot
+LibraryScreen({ scale })         — scrollable App Library with 24 apps
+IPhonePreview({ layout, screenIdx, scale })  — full iPhone mockup with Dynamic
+                                               Island, status bar, dock, page dots
+NavArrow({ dir, enabled, onClick })          — ‹ › arrows to browse screens within a card
+SwipeCard({ layout, onSwipe, isTop, stackPosition, forcedSwipe })  — draggable card
+ActionBtn2({ label, sub, color, onClick })   — buttons in the Saved sheet
+SavedSheet({ saved, onClose, onReset })      — slide-up bottom sheet
+RoundBtn({ color, shadow, label, onClick })  — ✕ and ✓ buttons
+HomescreenTinder()                           — main component, all state lives here
+
+SWIPE MECHANICS
+---------------
+- Swipe threshold: 110px (below = snap back, above = commit)
+- Hint threshold: 28px drag shows SAVE/SKIP stamp
+- Fly-off distance: 1200px
+- Stack: 3 cards visible, scaled down by 0.05 per position behind top card
+- Forced swipe: clicking ✓ or ✕ triggers same animation as drag
+
+STATE
+-----
+queue:       remaining layouts (array of layout objects)
+saved:       user-saved layouts (array)
+showSaved:   boolean, is saved sheet open
+forcedSwipe: 'left' | 'right' | null (for button-triggered swipes)
+toast:       string | null (disappears after 1800ms)
+
+MILESTONES
+----------
+- 1 save:   Saved button turns blue
+- 3 saves:  Saved button turns orange with ✦, orange toast fires, 3-path
+            decision panel unlocks in saved sheet
+- All cards gone: done screen with "View Saved" button
+
+
+================================================================================
+PLANNED FEATURES (NOT YET BUILT)
+================================================================================
+
+ONBOARDING FLOW (3 screens before Tinder mode)
+-----------------------------------------------
+Screen 1 — Page 1 Deselection:
+  Shows user's current Page 1 apps, all selected by default.
+  Prompt: "Which of these do you want off your first screen?"
+  User deselects apps they want moved. Remaining = Tier 1 (stays on page 1).
+  Deselected apps proceed to the App Library gate screen with them pre-flagged.
+
+Screen 2 — Anchor Selection:
+  User picks 3-5 "anchor" apps — the apps so central to their life they must
+  be on page 1 no matter what. These are the immovable pillars.
+  WHY Camera and Photos are NOT anchor candidates: they are dock-native and
+  always front-page by default. The anchor selection is for apps that might
+  not be in the dock but are mission-critical.
+  WHY App Store is not an anchor candidate: it's in App Library tier by default —
+  users open it intentionally when they need it, not passively.
+
+Screen 3 — App Library Gate:
+  Shows apps the user deselected from Page 1 in Screen 1.
+  Deselected apps from Screen 1 appear AT THE TOP of this list.
+  User makes a second decision: confirm to App Library, or rescue.
+  - Rescued apps → Tier 2 (folder / page 2 placement)
+  - Confirmed to library → Tier 3 (App Library)
+  - Apps that survived BOTH deselection screens → highest signal of all:
+    user wants them on homescreen somewhere but NOT page 1 and NOT library.
+    These get folder/page 2 placement with strong weighting.
+
+THREE-TIER PRIORITY SYSTEM
+---------------------------
+Tier 1: Kept on Page 1 (never deselected)
+Tier 2: Deselected from Page 1 but rescued from App Library gate → folder/page 2
+Tier 3: Survived both deselection gates → confirmed App Library placement
+
+This is the core signal that informs all AI layout generation.
+
+FOLDER EDITOR (Primary AI Feedback Source)
+------------------------------------------
+After the user saves 3+ layouts and triggers "Generate more like these," they
+are prompted to edit one of their saved layouts before generating. The folder
+editor is where the highest-resolution feedback comes from.
+
+Every action in the folder editor is a signal to Claude:
+- App moved OUT of folder → user wants it standalone, considers it important
+- App moved INTO folder → user wants it grouped, less prominent
+- App moved to App Library → explicit demotion
+- App moved FROM App Library → explicit promotion
+- App moved to different page → signals priority tier shift
+- App moved to dock → maximum priority signal
+- Folder renamed → signals category understanding
+- Folder created or deleted → signals preference for grouping vs flat layout
+
+"Claude is Learning" Real-Time Panel:
+  Each drag action in the folder editor triggers a streaming Claude API call.
+  Claude returns a 1-2 sentence inference ("You seem to treat YouTube as a
+  standalone priority rather than entertainment content") that appears in a
+  visible panel as the user edits. This is the Human-Centered AI transparency
+  feature — the user can see what Claude is learning in real time.
+
+FEEDBACK DOTS
+-------------
+After saving a layout, user can apply emoji/label dots to it:
+  - "Good App Picks" — the apps chosen are right
+  - "Layout Feels Right" — the spatial arrangement is right
+  - "Wrong Vibe" — the aesthetic is off
+  - etc.
+These are stored per-layout and included in every subsequent Claude context.
+
+
+================================================================================
+AI ARCHITECTURE DECISIONS (FINALIZED IN CONVERSATION)
+================================================================================
+
+ARCHITECTURE: Structured API calls with packaged context. NOT a persistent agent.
+  The "memory" lives in the app's state/database, not in the model.
+  Claude is stateless between calls. The app reconstructs context for each call.
+
+WHEN CLAUDE GETS CALLED (3 moments only):
+  1. Onboarding — App Library gate reason tags (generated per-user based on
+     their specific app list: "utility — rarely opened directly")
+  2. Layout generation — when user requests new layouts after editing or 3 saves
+  3. "Claude is Learning" panel — streaming call per meaningful folder editor change
+
+CONTEXT OBJECT (what gets packaged into every Claude call):
+  - User's full installed app list
+  - Tier 1 apps (kept on page 1)
+  - Tier 2 apps (rescued from library gate → folder/page 2)
+  - Tier 3 apps (confirmed App Library)
+  - Anchor apps selected
+  - Swipe history: saved layout IDs/names/styles, skipped layout IDs/names/styles
+  - Dwell times per layout (how long before swipe decision)
+  - Whether user viewed screen 2 or library screen before deciding
+  - Folder editor diffs (specific moves: "YouTube moved from Entertainment folder
+    to standalone page 1")
+  - Feedback dots applied (which labels on which layouts)
+  - Task instruction (what Claude is being asked to do this call)
+
+WHY ALGORITHM ALONE FAILS:
+  A pure rule-based algorithm cannot understand the SEMANTIC meaning of a
+  placement decision. Specifically:
+  - App purpose is context-dependent. Calculator = utility for most users.
+    For an engineering student who deselected LinkedIn but kept GradePoint,
+    that means something different. Only language understanding can read that story.
+  - The folder editor is semantic. Moving Headspace OUT of a folder to standalone
+    doesn't just mean "more important" — it means the user wants it as a visible
+    daily commitment. Moving Discord INTO a folder means accessible but not
+    passively present. An algorithm sees position changes; Claude understands
+    behavioral psychology.
+  - Layout generation requires creative variation. Shuffling apps by tier
+    produces layouts that feel similar. Generating a "productivity-forward" vs
+    "minimal commitment" vs "social but calm" set requires conceptual understanding.
+  - Natural language reason tags and session summaries require language.
+
+WHERE ALGORITHM IS STILL RIGHT:
+  - Constraint management: dock has 4 slots, grid is 5x4, anchors go to page 1
+  - Signal storage and retrieval (building the context object)
+  - Hard tier assignments from gate selections
+  - Rendering Claude's response (structured JSON → layout objects)
+
+
+================================================================================
+COMPLETE ACTION HISTORY (EVERY USER ACTION TO RECORD)
+================================================================================
+
+ONBOARDING — Page 1 Deselection
+  - App deselected from Page 1 (per app, with timestamp)
+  - App kept on Page 1 (implicit — all non-deselected)
+  - Order of deselection (tap sequence — reveals ranked dismissal priority)
+  - "Continue" pressed
+
+ONBOARDING — Anchor Selection
+  - Anchor app selected (per app)
+  - Anchor app deselected (changed mind)
+  - Order anchors were tapped (first tap = most instinctive priority)
+  - "Continue" pressed
+
+ONBOARDING — App Library Gate
+  - App confirmed to App Library (deselected again → Tier 3)
+  - App rescued from App Library (kept → Tier 2)
+  - Order of decisions
+  - "Continue" pressed
+
+ONBOARDING — Identity/Prompt Chips
+  - Chip selected
+  - Chip deselected
+  - Chips left unselected (implicit)
+
+SWIPE PHASE (Tinder Mode)
+  - Layout SAVED (layout id, name, wallpaper style, density, tags)
+  - Layout SKIPPED (layout id, name, wallpaper style, density, tags)
+  - Dwell time on card before swipe decision
+  - Whether user navigated to Screen 2 before deciding
+  - Whether user navigated to Library screen before deciding
+  - Whether user returned to Screen 1 after viewing Screen 2
+  - Number of screens viewed per card before swipe decision
+  - Input method: drag swipe vs button click
+
+SAVED SHEET
+  - Saved sheet opened
+  - Saved sheet closed without action
+  - Specific layout card tapped/previewed inside saved sheet
+  - 3-save milestone path selected: Generate / Send to Phone / New Set
+  - Which saved layout(s) selected as seed for generation
+  - "Start Over" pressed (and how many saves were in session at that point)
+
+FOLDER EDITOR
+  - App moved from standalone → folder (which app, which folder, position in folder)
+  - App moved from folder → standalone (which app, source folder, destination screen/position)
+  - App moved from folder A → folder B
+  - App moved to App Library (explicit demotion — strongest negative signal)
+  - App moved from App Library → home screen (explicit promotion — strongest positive signal)
+  - App moved to dock (maximum priority signal)
+  - App removed from dock
+  - App moved to a different page/screen
+  - App moved to different position within same page
+  - Folder created (name, initial apps)
+  - Folder renamed (old name, new name)
+  - Folder deleted (which apps were inside, where they went)
+  - "Done" / save edit pressed (session ends with this layout as final)
+
+FEEDBACK DOTS
+  - Dot tapped (dot label + which layout it was applied to)
+  - Multiple dots on same layout (order matters — first tap = first instinct)
+
+SESSION-LEVEL
+  - Total layouts seen
+  - Total saved / total skipped (save rate across session)
+  - Total session duration
+  - "Generate more" triggered (with seed layout id)
+  - Session ended without generating (satisfaction or abandonment signal)
+
+DERIVED SIGNALS (computed from raw log, not directly recorded):
+  - Tier assignment per app (1/2/3) — from gate selections
+  - Folder editor delta per layout (diff between original and edited version)
+  - Promotion/demotion count per app across session (app touched 3 times = high interest)
+  - Average dwell time by layout density (linger on minimal layouts → preference signal)
+  - Screen 2 view rate (high = interested in overflow/folder design)
+  - Save rate by layout style (saved 3/3 productivity layouts → strong signal)
+
+
+================================================================================
+HUMAN-CENTERED AI PRINCIPLES APPLIED (from design guidelines doc)
+================================================================================
+The app references the Google PAIR Guidebook. Key guidelines applied:
+
+G01 — Make clear when AI is acting
+  "Claude is learning" panel shows AI inferences in real time during folder editing.
+  Every AI-generated layout is labeled as AI-generated.
+
+G02 — Make clear what the AI can and cannot do
+  Onboarding explains that Claude will learn from their choices and generate
+  options — not that it will read their mind or be perfect immediately.
+
+G10 — Scope feedback mechanisms
+  Feedback dots are specific and constrained (Good App Picks vs Layout Feels Right)
+  rather than open-ended. Users know exactly what they're rating.
+
+G11 — Make clear why the AI did what it did
+  Reason tags in the App Library gate explain why each app ended up there.
+  Session summary "What Claude learned this session" banner closes the loop.
+
+G13 — Explain consequences of user actions on AI behavior
+  Live consequence lines during anchor selection: "Selecting Maps means every
+  generated layout will keep Maps front-page."
+
+G15 — Encourage appropriate reliance
+  The 3-save gate before generation is intentional — not enough signal at 1-2
+  saves. The app nudges users to browse more before committing.
+
+G16 — Convey the consequences of using AI outputs
+  "Send to Phone" is a deliberate, named action — not automatic. The user
+  consciously pushes a layout, they don't wake up to a changed phone.
+
+
+================================================================================
+WHAT HAS NOT BEEN BUILT YET (as of this briefing)
+================================================================================
+- Onboarding flow (3 screens described above)
+- Folder editor (edit mode on saved layouts)
+- "Claude is Learning" real-time panel
+- Feedback dots UI
+- Session summary / "What Claude learned" banner
+- Actual Claude API integration (claude-opus-4-8, adaptive thinking, streaming)
+- Backend / persistence (all state is ephemeral in React state)
+- Real iPhone connection (app reads hardcoded APPS object, not device)
+- User accounts or saved sessions
+- The layout generation call (currently "Generate more" button does nothing)
+
+WHAT IS BUILT AND WORKING
+--------------------------
+- Full swipe card interaction with drag physics, snap-back, fly-off animation
+- SAVE/SKIP stamp hints during drag
+- Stacked card depth effect (3 cards, scaled/offset)
+- Multi-screen navigation within a card (‹/› arrows)
+- LibraryScreen with scrollable app grid
+- Toast notification system (green/gray/orange with milestone logic)
+- Saved sheet with blur backdrop, 62% scale previews
+- 3-path decision panel unlocking at 3 saves
+- Progress dots (blue=current, green=saved, gray=skipped)
+- Saved button color escalation (gray → blue → orange)
+- Done screen
+- ✕/✓ button-triggered swipes (same animation as drag)
+- Dynamic Island, status bar, page dots, dock — all in iPhone mockup
+
+
+================================================================================
+USER PREFERENCES / WORKING STYLE NOTES
+================================================================================
+- This is a solo project; no team constraints
+- Design-first mindset: user thinks about UX and user psychology deeply before code
+- Comfortable with conceptual architecture conversations; wants to understand WHY
+  before implementing HOW
+- Does not need step-by-step explanations of basic React concepts
+- Wants AI to feel like a collaborative design partner, not a code generator
+- Key insight the user arrived at independently and correctly:
+  "Only AI would be able to understand the utility and purpose of an app" —
+  this is true and is the core reason a pure algorithm fails for this use case.
+
+================================================================================
+END OF BRIEFING
+================================================================================
