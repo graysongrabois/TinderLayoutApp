@@ -1,55 +1,25 @@
-# TinderLayoutApp
+# Home Screen Studio: the swipe version
 
-A web app for designing iOS homescreen layouts using a Tinder-style swipe interface.
+A prototype for designing an iPhone home screen by swiping through layouts, like a dating app.
 
-## What it does
+![Step one](docs/onboarding.png)
 
-Users swipe through iPhone mockup cards showing different layout "vibes" (Minimalist, Social First, Productivity, Night Mode, Wellness, and more). The app collects structured signals across a 4-step onboarding flow and a swipe phase, then will use Claude AI to generate personalized layout recommendations based on the user's real installed apps.
+## Why I built it
+Designing a layout from a blank screen is hard. Saying "yes" or "no" to one is easy. So the app shows you full layouts and you swipe. The idea is for it to learn what you like.
 
-## Current state
+## What works
+- Picking the apps you use most
+- Swiping through layouts, with several screens on each card
+- Editing folders, and moving apps in and out of the App Library
+- Seeing where every app will end up before anything changes
 
-**Built and working:**
-- 4-step onboarding: anchor selection → first screen review → App Library gate → prompt
-- Tinder-style swipe cards with drag physics, SAVE/SKIP stamps, card depth stack
-- Multi-screen navigation within each card (arrows to browse Screen 1 → Screen 2 → App Library)
-- Feedback dots ("Good app picks" / "Layout feels right") with consequence notes
-- Uncertainty chips per layout ("Claude wasn't sure about: X Y")
-- Folder editor — move apps between standalone, named folders, and App Library
-- Session Review with "What Claude learned this session" banner
-- My Layouts — permanent collection, always seeded with current device layout
-- Side panel showing where every app will be placed
+## What doesn't
+This is only the front end, with sample layouts. It doesn't talk to a phone or to an AI. I built that part separately.
 
-**Not yet built:**
-- Real Claude API integration (claude-opus-4-8, adaptive thinking, streaming)
-- "Claude is Learning" live panel during folder edits
-- Real iPhone connection (reads hardcoded ORIGINAL_LAYOUT, not device)
-- Backend / persistence (all state is in-memory React state)
-- Layout generation (Generate button restarts tinder mode, no AI call yet)
-- Send to Phone (placeholder)
-
-## Tech stack
-
-- React + Vite (JSX, no TypeScript)
-- No external UI library — all inline styles
-- AI integration planned: `@anthropic-ai/sdk`, model `claude-opus-4-8`, adaptive thinking, streaming
-
-## Structure
-
+## Run it
 ```
-src/
-  HomescreenTinder.jsx   — entire app (~1200 lines)
-  App.jsx                — entry point
-AGENT_BRIEFING.txt       — full project context for AI agents
-Human Centered AI Principles.rtf  — PAIR Guidebook design guidelines applied
-```
-
-## Run locally
-
-```bash
 npm install
 npm run dev
 ```
 
-## Design principles
-
-Implements Google PAIR Guidebook guidelines (G01, G02, G10, G11, G13, G15, G16) for human-centered AI — every AI action is explained, every consequence is surfaced, and the user controls what gets pushed to their phone.
+Everything is in [`src/HomescreenTinder.jsx`](src/HomescreenTinder.jsx). Built with React and Vite, with help from Claude Code. The design follows Google's People + AI Guidebook: show what the AI did, explain why, and let the person decide.
